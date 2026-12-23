@@ -1286,7 +1286,13 @@ export async function activate(
       throw error;
     }
 
-    const swiftWorkspaceContext = swiftAPI.workspaceContext!;
+    // The Swift API declares this optional, so activation must not depend on it.
+    const swiftWorkspaceContext = swiftAPI.workspaceContext;
+    if (!swiftWorkspaceContext) {
+      outputChannel.appendLine(
+        "The Swift extension provided no workspace context; Swift package changes will not be tracked."
+      );
+    }
 
     const wendyCLI = await WendyCLI.create();
     if (!wendyCLI) {
@@ -1342,7 +1348,7 @@ export async function activate(
     context.subscriptions.push(wendyWorkspaceContext);
 
     // Subscribe to folder changes in the Swift workspace context
-    const folderChangeDisposable = swiftWorkspaceContext.onDidChangeFolders(
+    const folderChangeDisposable = swiftWorkspaceContext?.onDidChangeFolders(
       async ({ folder, operation }) => {
         outputChannel.appendLine(`Swift folder change detected: ${operation}`);
         if (folder && operation === "add") {
@@ -1381,8 +1387,10 @@ export async function activate(
         }
       }
     );
-    context.subscriptions.push(folderChangeDisposable);
-    outputChannel.appendLine("Listening for Swift folder changes...");
+    if (folderChangeDisposable) {
+      context.subscriptions.push(folderChangeDisposable);
+      outputChannel.appendLine("Listening for Swift folder changes...");
+    }
 
     // Register the task provider
     context.subscriptions.push(
