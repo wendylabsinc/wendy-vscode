@@ -53,7 +53,8 @@ export class WendyWorkspaceContext implements vscode.Disposable {
     public readonly context: vscode.ExtensionContext,
     public readonly output: vscode.OutputChannel,
     public readonly cli: WendyCLI,
-    public readonly swift: Swift.WorkspaceContext,
+    // Undefined when the Swift extension has no workspace context to offer.
+    public readonly swift: Swift.WorkspaceContext | undefined,
     hasPythonExtension = false
   ) {
     this.hasPythonExtension = hasPythonExtension;
@@ -68,10 +69,13 @@ export class WendyWorkspaceContext implements vscode.Disposable {
       console.log(`[Wendy] No initial workspace folders`);
     }
 
-    // Subscribe to Swift workspace events when available
-    context.subscriptions.push(
-      this.swift.onDidChangeFolders((event) => this.handleFolderEvent(event))
-    );
+    // Subscribe to Swift workspace events when available. Without them the
+    // fallback timeout below still marks the folders ready.
+    if (this.swift) {
+      context.subscriptions.push(
+        this.swift.onDidChangeFolders((event) => this.handleFolderEvent(event))
+      );
+    }
 
     // Still set a timeout as a fallback, but extend it since we'll likely
     // finish processing folders before this timeout
